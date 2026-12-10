@@ -4,7 +4,7 @@
   "description": "Express + Oracle DB 메모 백엔드 (학습용)",
   "main": "server.js",
   "scripts": {
-    "test": "node --test test/",
+    "test": "node --test \"test/**/*.test.js\"",
     "start": "node server.js"
   },
   "keywords": [],
