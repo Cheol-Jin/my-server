@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>메모</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #FAFBF8;
+    --grid: #3E8F5C;
+    --ink: #1F2A44;
+    --muted: #6A7385;
+    --danger: #B3261E;
+    --line: #DDE3DA;
+
+    --serif: 'Gowun Batang', 'Batang', serif;
+    --sans: 'IBM Plex Sans KR', 'Malgun Gothic', system-ui, sans-serif;
+
+    --cell: 36px; /* 원고지 한 칸 */
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 400 16px/1.6 var(--sans);
+  }
+
+  main {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 56px 20px 96px;
+  }
+
+  /* ---- 머리말 ---- */
+  header { margin-bottom: 32px; }
+
+  h1 {
+    margin: 0;
+    font: 700 44px/1.1 var(--serif);
+    letter-spacing: -0.01em;
+  }
+
+  .status {
+    margin: 10px 0 0;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .status::before {
+    content: '';
+    display: inline-block;
+    width: 8px; height: 8px;
+    margin-right: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    vertical-align: 1px;
+  }
+  .status.ok::before { background: var(--grid); }
+  .status.down { color: var(--danger); }
+  .status.down::before { background: var(--danger); }
+
+  /* ---- 원고지 입력칸: 이 페이지의 단 하나의 장식 ---- */
+  .sheet {
+    border: 2px solid var(--grid);
+    background: #fff;
+  }
+
+  .sheet textarea {
+    display: block;
+    width: 100%;
+    min-height: calc(var(--cell) * 5);
+    margin: 0;
+    padding: 0 var(--cell);
+    border: 0;
+    resize: vertical;
+    background-color: transparent;
+    /* 가로줄 + 세로줄로 원고지 칸을 그림 */
+    background-image:
+      linear-gradient(to right, color-mix(in srgb, var(--grid) 28%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--grid) 45%, transparent) 1px, transparent 1px);
+    background-size: var(--cell) var(--cell);
+    background-attachment: local;
+    color: var(--ink);
+    font: 400 20px/var(--cell) var(--serif);
+    outline: none;
+  }
+  .sheet textarea::placeholder { color: color-mix(in srgb, var(--muted) 70%, transparent); }
+
+  .sheet-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 12px 10px 16px;
+    border-top: 2px solid var(--grid);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .sheet-foot .count { margin-right: auto; font-variant-numeric: tabular-nums; }
+  .sheet-foot .count.over { color: var(--danger); font-weight: 600; }
+  .sheet:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--grid) 25%, transparent); }
+
+  kbd {
+    font: inherit;
+    padding: 1px 5px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: var(--paper);
+  }
+
+  /* ---- 버튼 ---- */
+  button {
+    font: 500 14px/1 var(--sans);
+    cursor: pointer;
+  }
+  button:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  .primary {
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 4px;
+    background: var(--grid);
+    color: #fff;
+  }
+  .primary:hover { background: color-mix(in srgb, var(--grid) 85%, black); }
+  .primary:disabled { background: var(--line); color: var(--muted); cursor: not-allowed; }
+
+  .text {
+    padding: 6px 4px;
+    border: 0;
+    background: none;
+    color: var(--muted);
+  }
+  .text:hover { color: var(--ink); text-decoration: underline; }
+  .text.danger { color: var(--danger); }
+
+  .error {
+    margin: 12px 0 0;
+    font-size: 14px;
+    color: var(--danger);
+  }
+  .error:empty { display: none; }
+
+  /* ---- 메모 목록 ---- */
+  .list-head {
+    margin: 56px 0 0;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+    font: 500 14px/1.4 var(--sans);
+    color: var(--muted);
+  }
+
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    padding: 20px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  li .content {
+    margin: 0;
+    font: 400 18px/1.75 var(--serif);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  li .meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  li .meta time { margin-right: auto; }
+
+  li textarea {
+    display: block;
+    width: 100%;
+    min-height: 120px;
+    padding: 8px 10px;
+    border: 1px solid var(--grid);
+    border-radius: 4px;
+    background: #fff;
+    color: var(--ink);
+    font: 400 18px/1.75 var(--serif);
+    resize: vertical;
+  }
+  li textarea:focus-visible { outline: 2px solid var(--grid); outline-offset: 1px; }
+
+  /* 방금 저장/수정된 메모를 잠깐 표시 */
+  li.fresh { animation: fresh 1.6s ease-out; }
+  @keyframes fresh {
+    from { background: color-mix(in srgb, var(--grid) 14%, transparent); }
+    to   { background: transparent; }
+  }
+
+  .empty {
+    padding: 40px 0;
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  @media (max-width: 480px) {
+    main { padding-top: 32px; }
+    h1 { font-size: 36px; }
+    :root { --cell: 30px; }
+    .sheet textarea { font-size: 17px; padding: 0 12px; }
+    .sheet-foot .hint { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    li.fresh { animation: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>메모</h1>
+    <p class="status" id="status">서버에 연결하는 중</p>
+  </header>
+
+  <form id="new-memo">
+    <div class="sheet">
+      <textarea id="content" name="content" maxlength="1000"
+        placeholder="떠오른 생각을 적어 두세요" aria-label="새 메모"></textarea>
+      <div class="sheet-foot">
+        <span class="count" id="count">0 / 1000</span>
+        <span class="hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd>로 저장</span>
+        <button type="submit" class="primary" id="save" disabled>메모 저장</button>
+      </div>
+    </div>
+    <p class="error" id="form-error" role="alert"></p>
+  </form>
+
+  <h2 class="list-head" id="list-head">메모</h2>
+  <ol id="memos" aria-labelledby="list-head"></ol>
+</main>
+
+<script>
+  const MAX = 1000;
+  const api = '/api/memos';
+
+  const $ = (id) => document.getElementById(id);
+  const form = $('new-memo');
+  const input = $('content');
+  const count = $('count');
+  const saveBtn = $('save');
+  const formError = $('form-error');
+  const list = $('memos');
+  const listHead = $('list-head');
+
+  let memos = [];
+
+  const dateFmt = new Intl.DateTimeFormat('ko-KR', {
+    month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit',
+  });
+
+  // 서버 요청. 실패하면 서버가 보낸 오류 문구로 예외를 던짐
+  async function request(url, options = {}) {
+    let res;
+    try {
+      res = await fetch(url, {
+        ...options,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    } catch {
+      throw new Error('서버에 연결할 수 없습니다. 서버가 켜져 있는지 확인하세요.');
+    }
+    if (res.status === 204) return null;
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `요청이 실패했습니다 (${res.status})`);
+    return data;
+  }
+
+  // ---- 화면 그리기 (메모 내용은 textContent로만 넣어 HTML로 해석되지 않게 함) ----
+  function el(tag, props = {}, children = []) {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...children);
+    return node;
+  }
+
+  function render(freshId) {
+    listHead.textContent = memos.length ? `메모 ${memos.length}개` : '메모';
+    list.replaceChildren();
+
+    if (memos.length === 0) {
+      list.append(el('li', { className: 'empty' }, ['아직 메모가 없습니다. 위 칸에 첫 메모를 적어 보세요.']));
+      return;
+    }
+
+    for (const memo of memos) {
+      const li = viewItem(memo);
+      if (memo.id === freshId) li.classList.add('fresh');
+      list.append(li);
+    }
+  }
+
+  function viewItem(memo) {
+    const created = new Date(memo.createdAt);
+    const editBtn = el('button', { type: 'button', className: 'text', textContent: '수정' });
+    const delBtn = el('button', { type: 'button', className: 'text danger', textContent: '삭제' });
+
+    const li = el('li', {}, [
+      el('p', { className: 'content', textContent: memo.content }),
+      el('div', { className: 'meta' }, [
+        el('time', { dateTime: created.toISOString(), textContent: dateFmt.format(created) }),
+        editBtn,
+        delBtn,
+      ]),
+    ]);
+
+    editBtn.onclick = () => li.replaceWith(editItem(memo));
+
+    // 삭제는 두 번 눌러야 실행 (실수 방지)
+    delBtn.onclick = async () => {
+      if (delBtn.dataset.confirm !== 'yes') {
+        delBtn.dataset.confirm = 'yes';
+        delBtn.textContent = '한 번 더 누르면 삭제';
+        setTimeout(() => {
+          delBtn.dataset.confirm = '';
+          delBtn.textContent = '삭제';
+        }, 3000);
+        return;
+      }
+      delBtn.disabled = true;
+      try {
+        await request(`${api}/${memo.id}`, { method: 'DELETE' });
+        memos = memos.filter((m) => m.id !== memo.id);
+        render();
+      } catch (err) {
+        delBtn.disabled = false;
+        showError(err.message);
+      }
+    };
+
+    return li;
+  }
+
+  function editItem(memo) {
+    const area = el('textarea', { value: memo.content, maxLength: MAX, ariaLabel: '메모 수정' });
+    const saveEdit = el('button', { type: 'button', className: 'primary', textContent: '수정 저장' });
+    const cancel = el('button', { type: 'button', className: 'text', textContent: '취소' });
+    const error = el('p', { className: 'error', role: 'alert' });
+
+    const li = el('li', {}, [
+      area,
+      el('div', { className: 'meta' }, [el('span', { style: 'margin-right:auto' }), cancel, saveEdit]),
+      error,
+    ]);
+
+    cancel.onclick = () => li.replaceWith(viewItem(memo));
+
+    const submit = async () => {
+      saveEdit.disabled = true;
+      error.textContent = '';
+      try {
+        const updated = await request(`${api}/${memo.id}`, {
+          method: 'PUT',
+          body: JSON.stringify({ content: area.value }),
+        });
+        memo.content = updated.content;
+        render(memo.id);
+      } catch (err) {
+        error.textContent = err.message;
+        saveEdit.disabled = false;
+      }
+    };
+    saveEdit.onclick = submit;
+    area.onkeydown = (e) => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) submit();
+      if (e.key === 'Escape') cancel.click();
+    };
+
+    queueMicrotask(() => { area.focus(); area.setSelectionRange(area.value.length, area.value.length); });
+    return li;
+  }
+
+  function showError(message) {
+    formError.textContent = message;
+  }
+
+  // ---- 새 메모 ----
+  function updateCount() {
+    const n = input.value.length;
+    count.textContent = `${n} / ${MAX}`;
+    count.classList.toggle('over', n >= MAX);
+    saveBtn.disabled = input.value.trim() === '';
+  }
+
+  input.addEventListener('input', updateCount);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) form.requestSubmit();
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (input.value.trim() === '') return;
+    saveBtn.disabled = true;
+    showError('');
+    try {
+      const memo = await request(api, {
+        method: 'POST',
+        body: JSON.stringify({ content: input.value }),
+      });
+      memos.unshift(memo);
+      input.value = '';
+      render(memo.id);
+    } catch (err) {
+      showError(err.message);
+    }
+    updateCount();
+    input.focus();
+  });
+
+  // ---- 시작: 서버 상태와 메모 목록 불러오기 ----
+  async function start() {
+    const status = $('status');
+    try {
+      const hello = await request('/api/hello');
+      status.textContent = `${hello.server} 서버에 연결됨`;
+      status.className = 'status ok';
+      memos = await request(api);
+      render();
+    } catch (err) {
+      status.textContent = err.message;
+      status.className = 'status down';
+      render();
+    }
+  }
+
+  start();
+</script>
+</body>
+</html>
