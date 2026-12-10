@@ -30,6 +30,15 @@ npm start
 
 `setup-db.ps1`은 Oracle을 설치한 Windows 사용자의 OS 인증(`/ as sysdba`)으로 접속하므로 관리자 비밀번호를 묻지 않습니다. 컴퓨터 이름에 한글이 들어 있으면 Oracle 설치가 실패할 수 있으니, 영문 이름으로 바꾼 뒤 설치하세요.
 
+## 테스트
+
+```powershell
+npm test
+```
+
+서버를 3100번 포트로 띄워 실제 DB에 메모를 만들고, 조회하고, 수정하고, 삭제해 봅니다. 테스트가 만든 메모는 끝나면 지웁니다.
+GitHub에 push하면 GitHub Actions가 Oracle 컨테이너를 띄워 같은 테스트를 실행합니다(`.github/workflows/ci.yml`).
+
 ## API
 
 | 요청 | 하는 일 | 응답 |

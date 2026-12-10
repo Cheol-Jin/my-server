@@ -1,0 +1,49 @@
+# push하거나 PR을 올릴 때마다 실제 Oracle DB를 띄워 메모 API를 검사
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # 테스트용 Oracle DB 컨테이너 (작업이 끝나면 사라짐)
+    services:
+      oracle:
+        image: gvenzl/oracle-free:23-slim-faststart
+        env:
+          ORACLE_PASSWORD: ci_admin_password   # 이 컨테이너 전용, 실제 DB와 무관
+          APP_USER: memo_app                   # FREEPDB1에 앱 계정을 자동으로 만들어 줌
+          APP_USER_PASSWORD: ci_app_password
+        ports:
+          - 1521:1521
+        options: >-
+          --health-cmd healthcheck.sh
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 30
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: 패키지 설치
+        run: npm ci
+
+      - name: 문법 검사
+        run: node --check server.js && node --check db.js
+
+      - name: API 테스트 (실제 Oracle DB 사용)
+        run: npm test
+        env:
+          DB_USER: memo_app
+          DB_PASSWORD: ci_app_password
+          DB_CONNECT: localhost:1521/FREEPDB1

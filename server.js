@@ -1,5 +1,10 @@
 // .env 파일의 DB 접속 정보를 process.env로 불러오기 (Node 내장 기능)
-process.loadEnvFile();
+// .env가 없으면(예: GitHub Actions) 이미 설정된 환경 변수를 그대로 씀
+try {
+  process.loadEnvFile();
+} catch {
+  console.log('.env 파일이 없어 환경 변수를 사용합니다');
+}
 
 const express = require('express');
 const os = require('os');
@@ -7,7 +12,7 @@ const oracledb = require('oracledb');
 const db = require('./db');
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 app.use(express.json()); // 요청 본문(JSON)을 req.body로 읽기
 
